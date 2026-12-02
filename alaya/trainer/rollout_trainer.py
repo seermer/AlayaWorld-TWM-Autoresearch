@@ -1891,7 +1891,7 @@ class RolloutTrainer:
                     frames_per_turn=frames_per_turn,
                 )
                 if nav["yaw"] != 0:
-                    yaw -= yaw_step * np.sign(nav["yaw"])
+                    yaw += yaw_step * np.sign(nav["yaw"])
                 if nav["pitch"] != 0:
                     elevation = float(np.clip(
                         elevation + pitch_step * np.sign(nav["pitch"]),

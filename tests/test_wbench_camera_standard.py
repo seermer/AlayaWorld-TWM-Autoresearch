@@ -61,3 +61,27 @@ def test_first_person_camera_follows_the_reference_layout():
     np.testing.assert_allclose(video[per_turn], video[per_turn - 1], atol=1e-6)
     assert not np.allclose(video[2 * per_turn], video[2 * per_turn - 1])  # turn 2 starts on its first frame
     np.testing.assert_allclose(video[3 * per_turn], video[3 * per_turn - 1], atol=1e-6)  # nothing after the last turn
+
+
+def test_third_person_orbit_turns_the_view_as_wbench_does():
+    # WBench's navigation metric: "right" turns the view right while the camera circles to the subject's left.
+    r, n_hist, k, cpt = 8, 4, 4, 3
+    trainer = object.__new__(RolloutTrainer)
+    trainer.cfg = NS(
+        sample=NS(temporal_stride=r, fps=24),
+        spatial_memory=NS(enabled=True, context_mode="vigeo_prefix_last_frame", depth_backend="vigeo"),
+    )
+    per_turn = cpt * k * r
+    start = 1 + (n_hist - 1) * r
+    cam = trainer._build_wbench_camera_trajectory(
+        actions=["right", "left"], perspective="third_person",
+        mode_cfg=NS(wbench_move_per_sec=0.256, wbench_yaw_deg_per_sec=9.6, wbench_pitch_deg_per_sec=7.6,
+                    layout=NS(history_latent_frames=n_hist)),
+        K=k, chunks_per_turn=cpt, target_base_start=1 + n_hist, frames=start + 2 * per_turn,
+    ).numpy()
+    video = cam[start - 1:]
+    right_end = video[per_turn - 1]
+    assert abs(_yaw_pitch(right_end)[0] - 38.0) < 1e-3
+    assert right_end[0, 3] < 0
+    left_turn = np.linalg.inv(right_end) @ video[2 * per_turn - 1]
+    assert abs(_yaw_pitch(left_turn)[0] + 38.4) < 1e-3  # 96 steps of 0.4 deg
