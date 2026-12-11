@@ -311,6 +311,9 @@ frames before it may still be under the earlier one.
 - A prompt must leave room for one target: at least 32 frames at 24 fps (1.333 s), and for a
   prompt that starts in the clip's first 25 frames, 32 frames after frame 25 (so the first
   prompt lasts at least 57 frames, 2.375 s). The checker reports every prompt that is shorter.
+- With `data.skip_short_first_prompt: true`, a clip with several prompts may have a first prompt
+  shorter than that: it is never drawn, and its frames are only history for the next prompt. Every
+  later prompt still needs room for a target.
 
 ### 2.5 Key fields
 

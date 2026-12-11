@@ -83,6 +83,9 @@ class DataConfig:
     # Datasets in a standard on-disk format, declared here instead of registered in
     # code: name -> {root, format, weight}. See alaya/data/standard.py.
     datasets: dict[str, dict] = field(default_factory=dict)
+    # A timed-prompts clip with several prompts may have a first prompt too short for a target: it
+    # gets no window of its own and is only history for the next. False: the checker refuses it.
+    skip_short_first_prompt: bool = False
 
 
 @dataclass

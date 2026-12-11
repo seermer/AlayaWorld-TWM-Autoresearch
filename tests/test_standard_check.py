@@ -9,7 +9,7 @@ from alaya.data.standard_check import check_dataset
 
 from test_standard_dataset import PENCIL, _write_clip
 
-LAYOUT = dict(fps=24.0, window_frames=57, prefix_frames=25, chunk_frames=32)
+LAYOUT = dict(fps=24.0, window_frames=57, prefix_frames=25, chunk_frames=32, skip_short_first_prompt=False)
 
 
 def _check(root, fmt):
@@ -124,6 +124,19 @@ def test_every_prompt_must_be_long_enough_to_train(tmp_path):
     assert _has(report.errors, "'p0' lasts 56 frames") and _has(report.errors, "at least 57")
     assert _has(report.errors, "'p1' lasts 31 frames") and _has(report.errors, "at least 32")
     assert len(report.errors) == 2 and report.windows == 1
+
+
+def test_a_short_first_prompt_is_skipped_only_when_asked_and_only_before_other_prompts(tmp_path):
+    _write_clip(tmp_path / "multi", "a", caption=_timed((0, 20), (20, 192)))
+    (spec,) = parse_dataset_specs({"d": {"root": str(tmp_path / "multi"), "format": "video_timed_prompts_camera"}})
+    assert _has(check_dataset(spec, **LAYOUT).errors, "'p0' lasts 20 frames")
+    report = check_dataset(spec, **{**LAYOUT, "skip_short_first_prompt": True})
+    assert report.errors == [] and report.windows == 1
+
+    _write_clip(tmp_path / "later", "a", caption=_timed((0, 20), (20, 40), (40, 192)))
+    (spec,) = parse_dataset_specs({"d": {"root": str(tmp_path / "later"), "format": "video_timed_prompts_camera"}})
+    errors = check_dataset(spec, **{**LAYOUT, "skip_short_first_prompt": True}).errors
+    assert len(errors) == 1 and _has(errors, "'p1' lasts 20 frames")      # history frames come from p0, not p1's room
 
 
 def test_first_prompt_must_start_at_zero(tmp_path):

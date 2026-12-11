@@ -47,6 +47,7 @@ def check_dataset(
     window_frames: int,
     prefix_frames: int,
     chunk_frames: int,
+    skip_short_first_prompt: bool = False,
 ) -> Report:
     report = Report(name=spec.name)
     video_dir = os.path.join(spec.root, "videos")
@@ -72,12 +73,14 @@ def check_dataset(
 
     for clip_id in clip_ids:
         _check_clip(spec, clip_id, report, camera=camera, fps=fps, window_frames=window_frames,
-                    prefix_frames=prefix_frames, chunk_frames=chunk_frames)
+                    prefix_frames=prefix_frames, chunk_frames=chunk_frames,
+                    skip_short_first_prompt=skip_short_first_prompt)
     report.clips = len(clip_ids)
     return report
 
 
-def _check_clip(spec, clip_id, report, *, camera, fps, window_frames, prefix_frames, chunk_frames):
+def _check_clip(spec, clip_id, report, *, camera, fps, window_frames, prefix_frames, chunk_frames,
+                skip_short_first_prompt=False):
     video_path = os.path.join(spec.root, "videos", f"{clip_id}.mp4")
     try:
         n_frames, video_fps, width, height = _probe_video(video_path)
@@ -112,10 +115,12 @@ def _check_clip(spec, clip_id, report, *, camera, fps, window_frames, prefix_fra
     where = os.path.join(spec.root, "captions", f"{clip_id}.json")
     if round(prompts[0][0] * fps) != 0:
         report.errors.append(f"{where}: the first prompt starts at {prompts[0][0]:.3f} s; it must start at 0")
-    for lo, hi, text in prompts:
+    for n, (lo, hi, text) in enumerate(prompts):
         if mixed_windows([(lo, hi, text)], available_frames=available, window_frames=window_frames,
                          prefix_frames=prefix_frames, chunk_frames=chunk_frames, fps=fps):
             report.windows += 1
+            continue
+        if skip_short_first_prompt and n == 0 and len(prompts) > 1:
             continue
         begin = round(lo * fps)
         need = chunk_frames + max(0, prefix_frames - begin)
@@ -224,7 +229,8 @@ def _check_pose(spec, clip_id, report, *, n_frames, width, height):
 
 
 def layout_from_config(cfg) -> dict:
-    """The training window a recipe draws: fps, window length, history prefix, chunk length."""
+    """The training window a recipe draws: fps, window length, history prefix, chunk length; and whether a
+    first prompt too short for a target is skipped."""
     from alaya.data.dataloader import _required_train_frames_for_k, _training_event_target_anchor_frame
 
     ks = [int(k) for k, p in zip(cfg.layout.output.latent_frames, cfg.layout.output.probs) if float(p) > 0]
@@ -236,4 +242,5 @@ def layout_from_config(cfg) -> dict:
         window_frames=int(_required_train_frames_for_k(cfg, k)),
         prefix_frames=int(_training_event_target_anchor_frame(cfg, k)),
         chunk_frames=k * int(cfg.sample.temporal_stride),
+        skip_short_first_prompt=bool(cfg.data.skip_short_first_prompt),
     )
