@@ -365,7 +365,7 @@ conda activate alayaworld
 CONFIG_PATH=configs/my_finetune.yaml bash scripts/finetune/lowcompute_4x4090.sh
 ```
 
-- One process per GPU in `CUDA_VISIBLE_DEVICES`, defaulting to `0,1,2,3`.
+- One process per GPU in `CUDA_VISIBLE_DEVICES`, defaulting to `0,1,2,4`.
 - The launcher sets the four environment variables the 24GB setup needs (explained in
   [`docs/LOWCOMPUTE.md`](LOWCOMPUTE.md) section 3) and runs `scripts/finetune/train.sh`.
 - Add `LOG_FILTER=all` to keep the full output in the log instead of only step lines.

@@ -126,7 +126,7 @@ The launcher only sets environment; all training logic stays in `scripts/finetun
 
 | Variable | Why |
 |---|---|
-| `CUDA_VISIBLE_DEVICES=0,1,2,3` | GPUs 4 and 5 stay free by default. An explicitly-set value is **validated**: the script refuses to start if it names device 5. |
+| `CUDA_VISIBLE_DEVICES=0,1,2,4` | GPUs 3 and 5 stay free by default. An explicitly-set value is **validated**: the script refuses to start if it names device 5. |
 | `ALAYA_INIT_TRANSFORMER_ON_CPU=1` | 26GB bf16 does not fit unsharded on a 24GB card; building on CPU lets FSDP shard it one attention block at a time |
 | `ALAYA_SERIAL_MODEL_LOAD=1` | `LTX23Model` is constructed in fp32 (~52GB) before the bf16 cast; five concurrent builds would need ~260GB of host RAM |
 | `ALAYA_SKIP_TEXT_ENCODER=1` | see 2.3 |

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ============================================================================
-# Low-compute launcher: stage2b fine-tuning on four 24GB cards (GPUs 0-3).
+# Low-compute launcher: stage2b fine-tuning on four 24GB cards (GPUs 0,1,2,4).
 #
 #   bash scripts/finetune/lowcompute_4x4090.sh
 #
@@ -14,7 +14,7 @@ set -euo pipefail
 # allowed. If CUDA_VISIBLE_DEVICES is unset/empty, default to the safe set; if
 # it is set (inherited from the shell, a scheduler, or a prior export),
 # validate the count instead of passing it through unfiltered.
-export CUDA_VISIBLE_DEVICES=${CUDA_VISIBLE_DEVICES:-0,1,2,3}
+export CUDA_VISIBLE_DEVICES=${CUDA_VISIBLE_DEVICES:-0,1,2,4}
 ALAYA_MIN_GPUS=${ALAYA_MIN_GPUS:-4}
 IFS=',' read -ra _alaya_gpus <<< "$CUDA_VISIBLE_DEVICES"
 if [ "${#_alaya_gpus[@]}" -lt "$ALAYA_MIN_GPUS" ]; then
