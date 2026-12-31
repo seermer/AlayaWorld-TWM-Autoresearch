@@ -1,5 +1,7 @@
 """Per-turn WBench prompts: the scene plus the current turn's interaction, nothing carried over."""
-from alaya.data.wbench import _THIRD_PERSON_VIEW, _build_interaction_prompt_schedule, _strip_camera
+from alaya.data.wbench import (
+    _THIRD_PERSON_VIEW, _build_interaction_prompt_schedule, _full_turn_actions, _navigation_actions, _strip_camera,
+)
 
 CASE = {
     "settings": {"perspective": "first_person"},
@@ -41,3 +43,15 @@ def test_third_person_turns_end_with_the_perspective_sentence():
     turn1, turn2 = _build_interaction_prompt_schedule(case)
     assert turn1 == f"A meadow. A fox walks slowly. {_THIRD_PERSON_VIEW} <camera>Behind the fox.</camera>"
     assert turn2 == f"A meadow. A fox walks slowly. A deer appears. {_THIRD_PERSON_VIEW} <camera>Behind the fox.</camera>"
+
+
+def test_a_skill_turn_with_a_navigation_key_gets_both_the_key_and_its_sentence():
+    case = {**CASE, "interactions": [
+        {"type": "event_edit", "action": "Rain begins to fall.", "navigation": "W", "turn": 1},
+        {"type": "navigation", "action": "left", "turn": 2},
+        {"type": "event_edit", "action": "The rain stops.", "turn": 3},
+    ]}
+    turn1, turn2, turn3 = (_strip_camera(p) for p in _build_interaction_prompt_schedule(case))
+    assert (turn1, turn2, turn3) == (f"{SCENE} Rain begins to fall.", SCENE, f"{SCENE} The rain stops.")
+    assert _full_turn_actions(case) == ["W", "left", "stop"]
+    assert _navigation_actions(case) == ["W", "left"]

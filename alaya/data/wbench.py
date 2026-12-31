@@ -391,20 +391,22 @@ def _is_navigation_case(case: dict[str, Any]) -> bool:
     return _navigation_turn_count(case) > 0
 
 
+def _turn_navigation(item: dict[str, Any]) -> str | None:
+    """A turn's navigation key: a navigation turn's action, or the key a skill turn carries in "navigation"."""
+    if str(item.get("type", "")).lower() == "navigation":
+        return str(item.get("action", "stop"))
+    if "navigation" in item:
+        return str(item["navigation"])
+    return None
+
+
 def _navigation_turn_count(case: dict[str, Any]) -> int:
-    count = 0
-    for item in case.get("interactions", []) or []:
-        if str(item.get("type", "")).lower() == "navigation":
-            count += 1
-    return count
+    return len(_navigation_actions(case))
 
 
 def _navigation_actions(case: dict[str, Any]) -> list[str]:
-    return [
-        str(item.get("action", "stop"))
-        for item in (case.get("interactions", []) or [])
-        if str(item.get("type", "")).lower() == "navigation"
-    ]
+    keys = (_turn_navigation(item) for item in (case.get("interactions", []) or []))
+    return [k for k in keys if k is not None]
 
 
 def _max_turn(case: dict[str, Any]) -> int:
@@ -414,11 +416,11 @@ def _max_turn(case: dict[str, Any]) -> int:
 
 
 def _full_turn_actions(case: dict[str, Any]) -> list[str]:
-    """Camera action of each turn 1..max_turn: a navigation turn's own action, "stop" for every other turn."""
+    """Camera action of each turn 1..max_turn: the turn's navigation key, "stop" for a turn without one."""
     nav = {
-        int(it.get("turn", 0) or 0): str(it.get("action", "stop"))
+        int(it.get("turn", 0) or 0): _turn_navigation(it)
         for it in (case.get("interactions", []) or [])
-        if str(it.get("type", "")).lower() == "navigation"
+        if _turn_navigation(it) is not None
     }
     return [nav.get(t, "stop") for t in range(1, _max_turn(case) + 1)]
 
